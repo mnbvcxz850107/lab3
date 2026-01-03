@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab3 跑台練習</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background: #1e1e1e;
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            border: 1px solid #333;
+            box-sizing: border-box;
+            margin-bottom: 40px; 
+        }
+
+        h1 { margin: 0 0 10px 0; color: #ffffff; font-size: 1.5rem; }
+
+        .watermark {
+            position: fixed;
+            bottom: 15px;
+            left: 20px;
+            font-size: 0.8rem;
+            color: #444;
+            font-family: sans-serif;
+            user-select: none;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .nav-bar { 
+            display: flex; 
+            justify-content: space-between;
+            align-items: center; 
+            margin-bottom: 15px; 
+            color: #aaa; 
+            font-size: 0.9rem; 
+            border-bottom: 1px solid #333; 
+            padding-bottom: 10px; 
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 1px solid #555;
+            color: #777;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        
+        #question-display { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 20px 0; }
+        .q-text { font-size: 1.4rem; font-weight: bold; white-space: pre-wrap; text-align: left; width: 100%; color: #eee; }
+        
+        .q-img { 
+            max-width: 100%; 
+            max-height: 400px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3); 
+            display: block; 
+        }
+        .q-img.error { display: none; }
+
+        .q-desc { margin-top: 10px; color: #bbb; }
+
+        .btn-reload-img {
+            margin-top: 10px;
+            background: #2a2a2a;
+            border: 1px solid #555;
+            color: #aaa;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-reload-img:active { background: #444; }
+
+        .ans-input-area { margin-top: 20px; }
+        input[type="text"] {
+            width: 70%; padding: 12px; font-size: 1.1rem;
+            background-color: #2d2d2d;
+            color: #fff;
+            border: 2px solid #444; 
+            border-radius: 8px; outline: none; text-align: center;
+        }
+        input[type="text"]:focus { border-color: #0a84ff; background-color: #333; }
+
+        .btn-group { display: flex; justify-content: center; gap: 10px; margin-top: 15px; }
+        .btn { padding: 10px 25px; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; }
+        .btn-submit { background-color: #0a84ff; }
+        .btn-submit:hover { background-color: #0077e6; }
+        .btn-dunno { background-color: #ff9f0a; color: #222; }
+        .btn-dunno:hover { background-color: #e68d00; }
+
+        #practice-area { display: none; margin-top: 20px; border-top: 1px dashed #444; padding-top: 15px; }
+        #practice-input { border-color: #555; color: #ff453a; }
+        #practice-input.correct { border-color: #30d158 !important; color: #30d158 !important; }
+        
+        #feedback { margin-top: 15px; font-size: 1.3rem; font-weight: bold; min-height: 30px; }
+        .correct-msg { color: #30d158; }
+        .wrong-msg { color: #ff453a; }
+
+        .assess-group { display: none; gap: 8px; justify-content: center; margin-top: 10px; }
+        .btn-assess { padding: 8px 15px; font-size: 0.9rem; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        
+    </style>
+</head>
+<body>
+
+<div class="watermark">© 2025 Ryan</div>
+
+<div class="container">
+    <h1 id="app-title">Lab3 跑台練習</h1>
+
+    <div id="game-area">
+        <div class="nav-bar">
+            <button class="btn-reset" onclick="resetProgress()">🗑️ 重置進度</button>
+            <span id="progress-text">準備載入...</span>
+        </div>
+
+        <div id="question-display">載入題庫中...</div>
+
+        <div class="ans-input-area" id="main-input-wrapper">
+            <input type="text" id="answer-input" placeholder="輸入答案 (Enter)" autocomplete="off">
+            <div class="btn-group">
+                <button class="btn btn-submit" id="btn-submit" onclick="checkAnswer()">送出</button>
+                <button class="btn btn-dunno" id="btn-dunno" onclick="showAnswer()">不知道</button>
+            </div>
+        </div>
+
+        <div id="feedback"></div>
+
+        <div id="practice-area">
+            <p style="font-size:0.9rem; color:#888; margin:5px 0;">👇 練習輸入正確答案 (可略)：</p>
+            <input type="text" id="practice-input" placeholder="輸入正確答案..." autocomplete="off">
+            <div class="assess-group" id="assess-buttons">
+                <button class="btn-assess" style="background:#30d158; color:#111" onclick="assess('clear')">🟢 記住了</button>
+                <button class="btn-assess" style="background:#ff9f0a; color:#111" onclick="assess('vague')">🟡 模糊 (+3)</button>
+                <button class="btn-assess" style="background:#ff453a; color:#fff" onclick="assess('forgot')">🔴 忘記 (加強)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 👇👇👇 這裡記得改成你的新 CSV 檔名！ 👇👇👇
+    const CSV_FILE = "lab3.csv";  
+    // 👆👆👆👆👆👆👆👆👆👆👆👆👆👆👆👆👆👆👆👆👆
+    
+    // 每個網頁要用不同的 key，才不會跟 slide-master 的進度打架
+    const STORAGE_KEY = "lab3_quiz_progress"; 
+    
+    let allQuestions = [];
+    let currentQ = null;
+    let currentIndex = 0;
+
+    window.onload = function() {
+        loadCSV();
+
+        document.getElementById('answer-input').addEventListener("keypress", function(e) {
+            if(e.key === "Enter") {
+                if(this.value.trim() === "") showAnswer(); 
+                else checkAnswer(); 
+            }
+        });
+        
+        const pInput = document.getElementById('practice-input');
+        pInput.addEventListener("input", function(e) {
+            if(currentQ && e.target.value.trim().toLowerCase() === currentQ.answer.trim().toLowerCase()) {
+                e.target.className = 'correct';
+            } else {
+                e.target.className = '';
+            }
+        });
+        pInput.addEventListener("keypress", function(e) {
+            if(e.key === "Enter") assess('forgot');
+        });
+    };
+
+    async function loadCSV() {
+        try {
+            const res = await fetch(CSV_FILE + '?t=' + Date.now());
+            if(!res.ok) throw new Error("File not found");
+            const text = await res.text();
+            parseCSV(text);
+        } catch(err) {
+            alert("讀取失敗，請確認 " + CSV_FILE + " 檔名是否正確。");
+            document.getElementById('question-display').innerHTML = "❌ 載入失敗";
+        }
+    }
+
+    function parseCSV(text) {
+        let rawQuestions = [];
+        const lines = text.split('\n');
+        lines.forEach(line => {
+            line = line.trim();
+            if(!line) return;
+            const parts = line.split(',');
+            if(parts.length >= 3) {
+                rawQuestions.push({
+                    type: parts[0].trim(),
+                    content: parts[1].trim(),
+                    answer: parts[2].trim()
+                });
+            }
+        });
+
+        if(rawQuestions.length === 0) {
+            alert("題庫是空的！");
+            return;
+        }
+
+        const savedData = localStorage.getItem(STORAGE_KEY);
+        if (savedData) {
+            try {
+                const parsedData = JSON.parse(savedData);
+                allQuestions = parsedData.questions;
+                currentIndex = parsedData.index;
+            } catch(e) {
+                startNewQuiz(rawQuestions);
+            }
+        } else {
+            startNewQuiz(rawQuestions);
+        }
+        
+        nextQuestion();
+    }
+
+    function startNewQuiz(questions) {
+        allQuestions = questions;
+        allQuestions.sort(() => Math.random() - 0.5); 
+        currentIndex = 0;
+        saveProgress(); 
+    }
+
+    function saveProgress() {
+        const data = {
+            questions: allQuestions,
+            index: currentIndex
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function resetProgress() {
+        if(confirm("確定要重置進度嗎？所有題目將會重新洗牌。")) {
+            localStorage.removeItem(STORAGE_KEY);
+            location.reload();
+        }
+    }
+
+    function nextQuestion() {
+        if(currentIndex >= allQuestions.length) {
+            alert("🎉 恭喜！題目全部做完了！");
+            localStorage.removeItem(STORAGE_KEY); 
+            location.reload(); 
+            return;
+        }
+
+        currentQ = allQuestions[currentIndex];
+        saveProgress();
+
+        document.getElementById('progress-text').innerText = `進度: ${currentIndex + 1} / ${allQuestions.length}`;
+        resetUI();
+
+        const display = document.getElementById('question-display');
+        display.innerHTML = '';
+        if(currentQ.type === 'text') {
+            display.innerHTML = `<div class="q-text">${currentQ.content.replace(/\\n/g, '\n')}</div>`;
+        } else {
+            let imgName = currentQ.content;
+            let desc = "";
+            if(imgName.includes('|')) {
+                const parts = imgName.split('|');
+                imgName = parts[0];
+                desc = parts[1];
+            }
+            
+            let html = `
+                <img id="q-image" 
+                     data-original="images/${imgName}" 
+                     src="images/${imgName}" 
+                     class="q-img" 
+                     onerror="handleImgError(this)">
+                <button class="btn-reload-img" onclick="reloadImage()">🔄 圖片沒跑出來？按此刷新</button>
+            `;
+            
+            if(desc) html += `<div class="q-desc">${desc}</div>`;
+            display.innerHTML = html;
+        }
+    }
+
+    function handleImgError(img) {
+        img.classList.add('error'); 
+    }
+
+    function reloadImage() {
+        const img = document.getElementById('q-image');
+        if(img) {
+            const originalSrc = img.dataset.original; 
+            img.src = originalSrc + '?t=' + new Date().getTime();
+            img.classList.remove('error');
+        }
+    }
+
+    function checkAnswer() {
+        const input = document.getElementById('answer-input');
+        const val = input.value.trim().toLowerCase();
+        const ans = currentQ.answer.trim().toLowerCase();
+        const feedback = document.getElementById('feedback');
+
+        if(!val) return;
+
+        if(val === ans) {
+            feedback.innerText = `✅ 答對！答案是 ${ans}`;
+            feedback.className = "correct-msg";
+            input.disabled = true;
+
+            setTimeout(() => {
+                currentIndex++;
+                nextQuestion();
+            }, 800);
+        } else {
+            feedback.innerText = `❌ 錯誤！答案是 ${ans}`;
+            feedback.className = "wrong-msg";
+            enterPracticeMode();
+        }
+    }
+
+    function showAnswer() {
+        const feedback = document.getElementById('feedback');
+        feedback.innerText = `💡 答案是 ${currentQ.answer.toLowerCase()}`;
+        feedback.className = "wrong-msg";
+        enterPracticeMode();
+    }
+
+    function enterPracticeMode() {
+        document.getElementById('answer-input').disabled = true;
+        document.getElementById('btn-submit').style.display = 'none';
+        document.getElementById('btn-dunno').style.display = 'none';
+        
+        document.getElementById('practice-area').style.display = 'block';
+        document.getElementById('assess-buttons').style.display = 'flex';
+        
+        const pInput = document.getElementById('practice-input');
+        pInput.value = '';
+        pInput.className = '';
+        pInput.focus();
+    }
+
+    function assess(type) {
+        if(type === 'vague') {
+            allQuestions.splice(currentIndex + 3, 0, currentQ);
+        } else if(type === 'forgot') {
+            allQuestions.push(currentQ); 
+            allQuestions.splice(currentIndex + 10, 0, currentQ);
+            allQuestions.splice(currentIndex + 3, 0, currentQ);
+        }
+        
+        saveProgress();
+        currentIndex++;
+        nextQuestion();
+    }
+
+    function resetUI() {
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('feedback').className = '';
+        const input = document.getElementById('answer-input');
+        input.value = '';
+        input.disabled = false;
+        input.focus();
+        document.getElementById('btn-submit').style.display = 'block';
+        document.getElementById('btn-dunno').style.display = 'block';
+        document.getElementById('practice-area').style.display = 'none';
+        document.getElementById('assess-buttons').style.display = 'none';
+    }
+
+</script>
+
+</body>
+</html>
